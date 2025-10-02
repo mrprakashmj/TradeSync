@@ -32,12 +32,8 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import {
-  addDocumentNonBlocking,
   setDocumentNonBlocking,
-  useAuth,
-  useCollection,
   useFirestore,
-  useMemoFirebase,
   useUser,
 } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
@@ -91,34 +87,46 @@ export function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
 
     setIsLoading(true);
 
-    const selectedSupplier = suppliersData.find(s => s.id === values.supplierId);
-    const orderId = doc(collection(firestore, 'id')).id;
+    try {
+        const selectedSupplier = suppliersData.find(s => s.id === values.supplierId);
+        const orderId = doc(collection(firestore, 'id')).id;
+    
+        const newOrderData = {
+          id: orderId,
+          buyerId: user.uid,
+          supplierId: values.supplierId,
+          supplierName: selectedSupplier?.name || 'Unknown Supplier',
+          orderDate: values.orderDate.toISOString(),
+          totalAmount: values.amount,
+          status: 'Pending',
+          items: [], // Assuming items are not added in this form
+        };
+    
+        // Write to buyer's subcollection
+        const buyerOrderRef = doc(firestore, 'buyers', user.uid, 'orders', orderId);
+        const buyerWritePromise = setDocumentNonBlocking(buyerOrderRef, newOrderData, {merge: true});
+    
+        // Write to supplier's subcollection
+        const supplierOrderRef = doc(firestore, 'suppliers', values.supplierId, 'orders', orderId);
+        const supplierWritePromise = setDocumentNonBlocking(supplierOrderRef, newOrderData, {merge: true});
 
-    const newOrderData = {
-      id: orderId,
-      buyerId: user.uid,
-      supplierId: values.supplierId,
-      supplierName: selectedSupplier?.name || 'Unknown Supplier',
-      orderDate: values.orderDate.toISOString(),
-      totalAmount: values.amount,
-      status: 'Pending',
-      items: [], // Assuming items are not added in this form
-    };
-
-    // Write to buyer's subcollection
-    const buyerOrderRef = doc(firestore, 'buyers', user.uid, 'orders', orderId);
-    setDocumentNonBlocking(buyerOrderRef, newOrderData, {merge: true});
-
-    // Write to supplier's subcollection
-    const supplierOrderRef = doc(firestore, 'suppliers', values.supplierId, 'orders', orderId);
-    setDocumentNonBlocking(supplierOrderRef, newOrderData, {merge: true});
-
-    toast({
-      title: 'Order Created',
-      description: 'Your new order has been successfully created.',
-    });
-    setIsLoading(false);
-    onSuccess();
+        await Promise.all([buyerWritePromise, supplierWritePromise]);
+    
+        toast({
+          title: 'Order Created',
+          description: 'Your new order has been successfully created.',
+        });
+        onSuccess();
+    } catch (error) {
+        console.error("Error creating order:", error);
+        toast({
+            title: 'Error',
+            description: 'Failed to create order. Please try again.',
+            variant: 'destructive',
+        });
+    } finally {
+        setIsLoading(false);
+    }
   }
 
   return (
@@ -212,5 +220,3 @@ export function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
     </Form>
   );
 }
-
-    
