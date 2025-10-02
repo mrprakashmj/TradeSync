@@ -29,9 +29,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { CreateOrderForm, type NewOrder } from './create-order-form';
 
-// Static data as a placeholder
-const staticOrders = [
+// Static data as a placeholder and initial state
+const initialOrders = [
   {
     id: 'ORD001',
     supplierName: 'Kovai Electronics',
@@ -63,7 +64,7 @@ const staticOrders = [
 ];
 
 
-type Order = {
+export type Order = {
   id: string;
   supplierName: string;
   orderDate: string;
@@ -88,6 +89,18 @@ const getStatusVariant = (status: string) => {
 
 export default function OrdersPage() {
   const [isDialogOpen, setDialogOpen] = React.useState(false);
+  const [orders, setOrders] = React.useState<Order[]>(initialOrders);
+
+  const handleCreateOrder = (newOrderData: NewOrder) => {
+    const newOrder: Order = {
+        ...newOrderData,
+        id: `ORD${(Math.random() * 1000).toFixed(0).padStart(3, '0')}`,
+        status: 'Pending'
+    };
+    setOrders(prevOrders => [newOrder, ...prevOrders]);
+    setDialogOpen(false); // Close the dialog on success
+  };
+
 
   return (
     <div className="flex flex-col gap-8">
@@ -104,16 +117,12 @@ export default function OrdersPage() {
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
-              <DialogTitle>Feature Not Implemented</DialogTitle>
+              <DialogTitle>Create New Order</DialogTitle>
               <DialogDescription>
-                Creating new orders is not currently supported in this application.
+                Fill out the form below to create a new local order.
               </DialogDescription>
             </DialogHeader>
-            <div className="py-4">
-                <p className="text-center text-muted-foreground">
-                    This feature to create orders and store them in Firebase has been disabled.
-                </p>
-            </div>
+            <CreateOrderForm onSuccess={handleCreateOrder} />
           </DialogContent>
         </Dialog>
       </PageHeader>
@@ -121,7 +130,7 @@ export default function OrdersPage() {
         <CardHeader>
           <CardTitle>Recent Orders</CardTitle>
           <CardDescription>
-            A list of your recent bulk orders from Tamil Nadu suppliers. (Sample Data)
+            A list of your recent bulk orders. Data is stored locally.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -136,8 +145,8 @@ export default function OrdersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {staticOrders && staticOrders.length > 0 ? (
-                  staticOrders.map((order: Order) => (
+                {orders && orders.length > 0 ? (
+                  orders.map((order: Order) => (
                     <TableRow key={order.id}>
                       <TableCell className="font-medium">{order.id.substring(0,6).toUpperCase()}</TableCell>
                       <TableCell>{order.supplierName}</TableCell>

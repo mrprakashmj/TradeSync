@@ -31,12 +31,6 @@ import { Calendar as CalendarIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import {
-  setDocumentNonBlocking,
-  useFirestore,
-  useUser,
-} from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
 import React from 'react';
 
 const formSchema = z.object({
@@ -57,14 +51,18 @@ const suppliersData = [
     { id: 'erode-foods', name: 'Erode Foods' },
 ];
 
+export type NewOrder = {
+  supplierName: string;
+  orderDate: string;
+  totalAmount: number;
+}
+
 interface CreateOrderFormProps {
-  onSuccess: () => void;
+  onSuccess: (order: NewOrder) => void;
 }
 
 export function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
   const { toast } = useToast();
-  const firestore = useFirestore();
-  const { user } = useUser();
   const [isLoading, setIsLoading] = React.useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -76,57 +74,34 @@ export function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!user) {
-      toast({
-        title: 'Authentication Error',
-        description: 'You must be logged in to create an order.',
-        variant: 'destructive',
-      });
-      return;
-    }
-
     setIsLoading(true);
+
+    // Simulate network delay
+    await new Promise(resolve => setTimeout(resolve, 500));
 
     try {
         const selectedSupplier = suppliersData.find(s => s.id === values.supplierId);
-        const orderId = doc(collection(firestore, 'id')).id;
     
-        const newOrderData = {
-          id: orderId,
-          buyerId: user.uid,
-          supplierId: values.supplierId,
+        const newOrderData: NewOrder = {
           supplierName: selectedSupplier?.name || 'Unknown Supplier',
           orderDate: values.orderDate.toISOString(),
           totalAmount: values.amount,
-          status: 'Pending',
-          items: [], // Assuming items are not added in this form
         };
-    
-        // Write to buyer's subcollection
-        const buyerOrderRef = doc(firestore, 'buyers', user.uid, 'orders', orderId);
-        const buyerWritePromise = setDocumentNonBlocking(buyerOrderRef, newOrderData, {merge: true});
-    
-        // Write to supplier's subcollection
-        const supplierOrderRef = doc(firestore, 'suppliers', values.supplierId, 'orders', orderId);
-        const supplierWritePromise = setDocumentNonBlocking(supplierOrderRef, newOrderData, {merge: true});
-
-        await Promise.all([buyerWritePromise, supplierWritePromise]);
     
         toast({
           title: 'Order Created',
-          description: 'Your new order has been successfully created.',
+          description: 'Your new order has been successfully created locally.',
         });
-        onSuccess();
+        onSuccess(newOrderData);
     } catch (error) {
-        // The `setDocumentNonBlocking` function emits the contextual error.
-        // We only need to handle the UI state here.
         toast({
             title: 'Error',
-            description: 'Failed to create order. Please check permissions.',
+            description: 'Failed to create local order.',
             variant: 'destructive',
         });
     } finally {
         setIsLoading(false);
+        form.reset();
     }
   }
 
