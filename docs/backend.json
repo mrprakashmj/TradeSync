@@ -1,89 +1,5 @@
 {
   "entities": {
-    "Order": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Order",
-      "type": "object",
-      "description": "Represents a purchase order within the TradeSync platform.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the order."
-        },
-        "buyerId": {
-          "type": "string",
-          "description": "Reference to the Buyer. (Relationship: Buyer 1:N Order)"
-        },
-        "supplierId": {
-          "type": "string",
-          "description": "Reference to the Supplier. (Relationship: Supplier 1:N Order)"
-        },
-        "orderDate": {
-          "type": "string",
-          "description": "Date the order was placed.",
-          "format": "date-time"
-        },
-        "totalAmount": {
-          "type": "number",
-          "description": "Total amount of the order."
-        },
-        "status": {
-          "type": "string",
-          "description": "Current status of the order (e.g., 'Pending', 'Shipped', 'Delivered')."
-        },
-        "items": {
-          "type": "array",
-          "description": "List of order items",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": [
-        "id",
-        "buyerId",
-        "supplierId",
-        "orderDate",
-        "totalAmount",
-        "status",
-        "items"
-      ]
-    },
-    "OrderItem": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "OrderItem",
-      "type": "object",
-      "description": "Represents an item within a purchase order.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the order item."
-        },
-        "orderId": {
-          "type": "string",
-          "description": "Reference to the Order. (Relationship: Order 1:N OrderItem)"
-        },
-        "productId": {
-          "type": "string",
-          "description": "Reference to the Product. (Relationship: Product 1:N OrderItem)"
-        },
-        "quantity": {
-          "type": "number",
-          "description": "Quantity of the item ordered."
-        },
-        "price": {
-          "type": "number",
-          "description": "Price of the item."
-        }
-      },
-      "required": [
-        "id",
-        "orderId",
-        "productId",
-        "quantity",
-        "price"
-      ]
-    },
     "Product": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Product",
@@ -289,22 +205,6 @@
           "entityName": "Supplier",
           "schema": { "$ref": "#/entities/Supplier" },
           "description": "Collection of suppliers on the platform."
-        }
-      },
-      {
-        "path": "/buyers/{buyerId}/orders/{orderId}",
-        "definition": {
-          "entityName": "Order",
-          "schema": { "$ref": "#/entities/Order" },
-          "description": "Subcollection of orders for a specific buyer."
-        }
-      },
-      {
-        "path": "/suppliers/{supplierId}/orders/{orderId}",
-        "definition": {
-          "entityName": "Order",
-          "schema": { "$ref": "#/entities/Order" },
-          "description": "Subcollection of orders for a specific supplier."
         }
       },
       {

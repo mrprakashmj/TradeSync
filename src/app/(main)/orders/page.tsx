@@ -20,15 +20,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, PlusCircle } from 'lucide-react';
-import {
-  useCollection,
-  useFirestore,
-  useUser,
-  useMemoFirebase,
-  WithId,
-} from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { PlusCircle } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -37,13 +29,45 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { CreateOrderForm } from './create-order-form';
+
+// Static data as a placeholder
+const staticOrders = [
+  {
+    id: 'ORD001',
+    supplierName: 'Kovai Electronics',
+    orderDate: '2023-10-28',
+    totalAmount: 250000,
+    status: 'Fulfilled',
+  },
+  {
+    id: 'ORD002',
+    supplierName: 'Vellore Leather Goods',
+    orderDate: '2023-11-15',
+    totalAmount: 150075,
+    status: 'Shipped',
+  },
+  {
+    id: 'ORD003',
+    supplierName: 'Madurai Metals',
+    orderDate: '2023-11-20',
+    totalAmount: 320000,
+    status: 'Processing',
+  },
+    {
+    id: 'ORD004',
+    supplierName: 'Chennai SaaS Inc.',
+    orderDate: '2023-12-01',
+    totalAmount: 75000,
+    status: 'Pending',
+  },
+];
+
 
 type Order = {
+  id: string;
   supplierName: string;
   orderDate: string;
   totalAmount: number;
-  currency: string;
   status: 'Pending' | 'Processing' | 'Shipped' | 'Fulfilled' | 'Cancelled';
 };
 
@@ -64,20 +88,6 @@ const getStatusVariant = (status: string) => {
 
 export default function OrdersPage() {
   const [isDialogOpen, setDialogOpen] = React.useState(false);
-  const firestore = useFirestore();
-  const { user } = useUser();
-
-  const ordersQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    // Assuming the user is a buyer. In a real app, you'd have roles.
-    return collection(firestore, 'buyers', user.uid, 'orders');
-  }, [firestore, user]);
-
-  const { data: orders, isLoading } = useCollection<Order>(ordersQuery);
-
-  const handleFormSuccess = () => {
-    setDialogOpen(false);
-  };
 
   return (
     <div className="flex flex-col gap-8">
@@ -94,12 +104,16 @@ export default function OrdersPage() {
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
-              <DialogTitle>Create New Order</DialogTitle>
+              <DialogTitle>Feature Not Implemented</DialogTitle>
               <DialogDescription>
-                Fill in the details below to create a new purchase order.
+                Creating new orders is not currently supported in this application.
               </DialogDescription>
             </DialogHeader>
-            <CreateOrderForm onSuccess={handleFormSuccess} />
+            <div className="py-4">
+                <p className="text-center text-muted-foreground">
+                    This feature to create orders and store them in Firebase has been disabled.
+                </p>
+            </div>
           </DialogContent>
         </Dialog>
       </PageHeader>
@@ -107,15 +121,10 @@ export default function OrdersPage() {
         <CardHeader>
           <CardTitle>Recent Orders</CardTitle>
           <CardDescription>
-            A list of your recent bulk orders from Tamil Nadu suppliers.
+            A list of your recent bulk orders from Tamil Nadu suppliers. (Sample Data)
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {isLoading ? (
-            <div className="flex justify-center items-center h-40">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-            </div>
-          ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -127,8 +136,8 @@ export default function OrdersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {orders && orders.length > 0 ? (
-                  orders.map((order: WithId<Order>) => (
+                {staticOrders && staticOrders.length > 0 ? (
+                  staticOrders.map((order: Order) => (
                     <TableRow key={order.id}>
                       <TableCell className="font-medium">{order.id.substring(0,6).toUpperCase()}</TableCell>
                       <TableCell>{order.supplierName}</TableCell>
@@ -157,11 +166,8 @@ export default function OrdersPage() {
                 )}
               </TableBody>
             </Table>
-          )}
         </CardContent>
       </Card>
     </div>
   );
 }
-
-    
