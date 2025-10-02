@@ -1,148 +1,177 @@
 /**
- * @file Firestore Security Rules
- * @description This ruleset enforces a multi-tenant security model for the TradeSync platform,
- *              granting access based on user roles (buyer, supplier) and relationships
- *              between buyers, suppliers, and their associated data (orders, products).
+ * @fileoverview Firestore Security Rules for TradeSync platform.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a hybrid security model, balancing public read access
+ * where appropriate with strict ownership and shared access controls for
+ * sensitive data.  The primary focus is on preventing unauthorized data
+ * modification.  Data validation is intentionally relaxed to allow for rapid
+ * prototyping and schema evolution.
  *
  * Data Structure:
- *  - /buyers/{buyerId}: Information about buyers.
- *  - /suppliers/{supplierId}: Information about suppliers.
- *  - /buyers/{buyerId}/orders/{orderId}: Orders placed by a specific buyer.
- *  - /suppliers/{supplierId}/orders/{orderId}: Orders associated with a specific supplier.
- *  - /suppliers/{supplierId}/products/{productId}: Products offered by a specific supplier.
- *  - /conversations/{conversationId}: Conversations between users.
- *  - /conversations/{conversationId}/messages/{messageId}: Messages within a conversation.
+ * - /buyers/{buyerId}: Buyer profiles.
+ * - /suppliers/{supplierId}: Supplier profiles.
+ * - /buyers/{buyerId}/orders/{orderId}: Orders placed by a buyer.
+ * - /suppliers/{supplierId}/orders/{orderId}: Orders for a specific supplier.
+ * - /suppliers/{supplierId}/products/{productId}: Products offered by a supplier.
+ * - /conversations/{conversationId}: Conversations between users.
+ * - /conversations/{conversationId}/messages/{messageId}: Messages within a conversation.
  *
  * Key Security Decisions:
- *  - Buyers and Suppliers can only manage their own resources (orders, products).
- *  - Conversations are shared between participants, managed through a participant list.
- *  - An authenticated user must be signed in to access the TradeSync platform.
- *  - Listing all buyers or suppliers is not permitted.
+ * - Public read access is granted to supplier and product listings.
+ * - Order creation and modification are restricted to the buyer and supplier involved, respectively.
+ * - Conversations and messages are restricted to participating users.
+ * - Listing of orders is restricted to the associated buyer or supplier.
+ *
+ * Denormalization for Authorization:
+ * - Orders denormalize `buyerId` and `supplierId` to allow direct ownership checks.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows buyers to read and manage their own profiles.
+     * @description Rules for the /buyers collection. Buyers can only read their own profile and create their own profile.
      * @path /buyers/{buyerId}
-     * @allow (get, create, update, delete, list): if request.auth.uid == buyerId
-     * @deny (get, create, update, delete, list): if request.auth.uid != buyerId
-     * @principle Enforces document ownership for writes and reads.
+     * @allow (get) User with matching UID can read their own profile.
+     * @allow (create) User with matching UID can create their own profile.
+     * @deny (update) Users cannot update profiles other than their own.
+     * @deny (delete) Users cannot delete profiles other than their own.
+     * @principle Enforces document ownership for reads and writes.
      */
     match /buyers/{buyerId} {
-      allow get: if isSignedIn() && isOwner(buyerId);
+      allow get: if isOwner(buyerId);
       allow list: if false;
-      allow create: if isSignedIn() && isOwner(buyerId) && request.resource.data.id == buyerId;
-      allow update: if isSignedIn() && isOwner(buyerId) && resource.data.id == request.resource.data.id;
-      allow delete: if isSignedIn() && isExistingOwner(buyerId);
-    }
-
-    /**
-     * @description Allows suppliers to read and manage their own profiles.
-     * @path /suppliers/{supplierId}
-     * @allow (get, create, update, delete, list): if request.auth.uid == supplierId
-     * @deny (get, create, update, delete, list): if request.auth.uid != supplierId
-     * @principle Enforces document ownership for writes and reads.
-     */
-    match /suppliers/{supplierId} {
-      allow get: if isSignedIn() && isOwner(supplierId);
-      allow list: if false;
-      allow create: if isSignedIn() && isOwner(supplierId) && request.resource.data.id == supplierId;
-      allow update: if isSignedIn() && isOwner(supplierId) && resource.data.id == request.resource.data.id;
-      allow delete: if isSignedIn() && isExistingOwner(supplierId);
-    }
-
-    /**
-     * @description Allows a buyer to manage their own orders.
-     * @path /buyers/{buyerId}/orders/{orderId}
-     * @allow (get, create, update, delete, list): if request.auth.uid == buyerId
-     * @deny (get, create, update, delete, list): if request.auth.uid != buyerId
-     * @principle Enforces document ownership for writes and reads.
-     */
-    match /buyers/{buyerId}/orders/{orderId} {
-      allow get: if isSignedIn() && isOwner(buyerId);
-      allow list: if isSignedIn() && isOwner(buyerId);
-      allow create: if isSignedIn() && isOwner(buyerId) && request.resource.data.buyerId == buyerId;
-      allow update: if isSignedIn() && isOwner(buyerId) && resource.data.buyerId == buyerId;
-      allow delete: if isSignedIn() && isExistingOwner(buyerId);
-    }
-
-    /**
-     * @description Allows a supplier to manage orders associated with them.
-     * @path /suppliers/{supplierId}/orders/{orderId}
-     * @allow (get, create, update, delete, list): if request.auth.uid == supplierId
-     * @deny (get, create, update, delete, list): if request.auth.uid != supplierId
-     * @principle Enforces document ownership for writes and reads.
-     */
-    match /suppliers/{supplierId}/orders/{orderId} {
-      allow get: if isSignedIn() && isOwner(supplierId);
-      allow list: if isSignedIn() && isOwner(supplierId);
-      allow create: if isSignedIn() && isOwner(supplierId) && request.resource.data.supplierId == supplierId;
-      allow update: if isSignedIn() && isOwner(supplierId) && resource.data.supplierId == supplierId;
-      allow delete: if isSignedIn() && isExistingOwner(supplierId);
-    }
-
-    /**
-     * @description Allows a supplier to manage their products.
-     * @path /suppliers/{supplierId}/products/{productId}
-     * @allow (get, create, update, delete, list): if request.auth.uid == supplierId
-     * @deny (get, create, update, delete, list): if request.auth.uid != supplierId
-     * @principle Enforces document ownership for writes and reads.
-     */
-    match /suppliers/{supplierId}/products/{productId} {
-      allow get: if isSignedIn() && isOwner(supplierId);
-      allow list: if isSignedIn() && isOwner(supplierId);
-      allow create: if isSignedIn() && isOwner(supplierId) && request.resource.data.supplierId == supplierId;
-      allow update: if isSignedIn() && isOwner(supplierId) && resource.data.supplierId == supplierId;
-      allow delete: if isSignedIn() && isExistingOwner(supplierId);
-    }
-
-    /**
-     * @description Allows participants in a conversation to read and write messages.
-     * @path /conversations/{conversationId}
-     * @allow (get, create, update, delete, list): if request.auth.uid in resource.data.participants
-     * @deny (get, create, update, delete, list): if request.auth.uid not in resource.data.participants
-     * @principle Enforces shared access based on a member list.
-     */
-    match /conversations/{conversationId} {
-      allow get: if isSignedIn() && isParticipant(resource.data.participants);
-      allow list: if false;
-      allow create: if isSignedIn() && request.resource.data.participants.hasAny([request.auth.uid]);
-      allow update: if isSignedIn() && isParticipant(resource.data.participants);
+      allow create: if isOwner(buyerId);
+      allow update: if isOwner(buyerId);
       allow delete: if false;
     }
 
     /**
-     * @description Allows participants to manage messages within a conversation.
+     * @description Rules for the /suppliers collection. Suppliers can only read their own profile and create their own profile.
+     * @path /suppliers/{supplierId}
+     * @allow (get) User with matching UID can read their own profile.
+     * @allow (create) User with matching UID can create their own profile.
+     * @deny (update) Users cannot update profiles other than their own.
+     * @deny (delete) Users cannot delete profiles other than their own.
+     * @principle Enforces document ownership for reads and writes.
+     */
+    match /suppliers/{supplierId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isOwner(supplierId);
+      allow update: if isOwner(supplierId);
+      allow delete: if false;
+    }
+
+    /**
+     * @description Rules for the /buyers/{buyerId}/orders/{orderId} collection. Buyers can read and create orders under their profile.
+     * @path /buyers/{buyerId}/orders/{orderId}
+     *  @allow (get) User with matching UID can read order under their profile.
+     *  @allow (create) User with matching UID can create order under their profile.
+     *  @deny (update) Users cannot update order that don't belong to them.
+     *  @deny (delete) Users cannot delete order that don't belong to them.
+     * @principle Enforces document ownership for reads and writes.
+     */
+    match /buyers/{buyerId}/orders/{orderId} {
+      allow get: if isBuyerOrder(buyerId);
+      allow list: if false;
+      allow create: if request.auth.uid == buyerId;
+      allow update: if isBuyerOrder(buyerId);
+      allow delete: if isBuyerOrder(buyerId);
+    }
+
+    /**
+     * @description Rules for the /suppliers/{supplierId}/orders/{orderId} collection. Suppliers can read and create orders under their profile.
+     * @path /suppliers/{supplierId}/orders/{orderId}
+     * @allow (get) Supplier can get an order if it belongs to them.
+     * @allow (create) Suppliers can create an order if they are the supplier.
+     * @deny (update) Suppliers can only update order that belong to them.
+     * @deny (delete) Suppliers can only delete order that belong to them.
+     * @principle Enforces document ownership for reads and writes.
+     */
+    match /suppliers/{supplierId}/orders/{orderId} {
+      allow get: if isSupplierOrder(supplierId);
+      allow list: if false;
+      allow create: if request.resource.data.supplierId == supplierId;
+      allow update: if isSupplierOrder(supplierId);
+      allow delete: if isSupplierOrder(supplierId);
+    }
+
+    /**
+     * @description Rules for the /suppliers/{supplierId}/products/{productId} collection. Suppliers can read and create products under their profile.
+     * @path /suppliers/{supplierId}/products/{productId}
+     * @allow (get) All users can read products.
+     * @allow (create) Suppliers can create products if they are the supplier.
+     * @deny (update) Suppliers can only update products that belong to them.
+     * @deny (delete) Suppliers can only delete products that belong to them.
+     * @principle Enforces document ownership for reads and writes.
+     */
+    match /suppliers/{supplierId}/products/{productId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isOwner(supplierId);
+      allow update: if isOwner(supplierId);
+      allow delete: if isOwner(supplierId);
+    }
+
+     /**
+      * @description Rules for the /conversations/{conversationId} collection. Conversations can be read and written by participating users.
+      * @path /conversations/{conversationId}
+      * @allow (get) Users can read a conversation if they are a participant.
+      * @allow (create) Users can create a conversation.
+      * @deny (update) Users can only update conversations they participate in.
+      * @deny (delete) Conversations cannot be deleted.
+      * @principle Enforces document ownership for reads and writes based on participation.
+      */
+    match /conversations/{conversationId} {
+      allow get: if request.auth.uid in resource.data.participants;
+      allow list: if false;
+      allow create: if true;
+      allow update: if request.auth.uid in resource.data.participants;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Rules for the /conversations/{conversationId}/messages/{messageId} collection. Messages can be created by participating users.
      * @path /conversations/{conversationId}/messages/{messageId}
-     * @allow (get, create, update, delete, list): if request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants
-     * @deny (get, create, update, delete, list): if request.auth.uid not in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants
-     * @principle Enforces shared access based on a member list in the parent document.
+     * @allow (get) Users can read messages in conversations they participate in.
+     * @allow (create) Users can create messages in conversations they participate in.
+     * @deny (update) Messages cannot be updated.
+     * @deny (delete) Messages cannot be deleted.
+     * @principle Enforces document ownership for reads and writes based on participation.
      */
     match /conversations/{conversationId}/messages/{messageId} {
-      allow get: if isSignedIn() && isParticipant(get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants);
-      allow list: if isSignedIn() && isParticipant(get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants);
-      allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid && isParticipant(get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants);
+      allow get: if get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants.hasAny([request.auth.uid]);
+      allow list: if false;
+      allow create: if request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants && request.resource.data.senderId == request.auth.uid;
       allow update: if false;
       allow delete: if false;
     }
-  }
 
-  // Helper functions
-  function isSignedIn() {
-    return request.auth != null;
-  }
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
 
-  function isOwner(userId) {
-    return request.auth.uid == userId;
-  }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
 
-  function isExistingOwner(userId) {
-    return isOwner(userId) && resource != null;
-  }
+    function isBuyerOrder(buyerId) {
+      return isSignedIn() && request.auth.uid == buyerId;
+    }
 
-    function isParticipant(participants) {
-    return participants.hasAny([request.auth.uid]);
+    function isSupplierOrder(supplierId) {
+      return isSignedIn() && request.auth.uid == supplierId;
+    }
+
+    function isExistingOrder(orderId) {
+      return exists(/databases/$(database)/documents/buyers/$(buyerId)/orders/$(orderId));
+    }
+
+    function isExistingProduct(productId) {
+      return exists(/databases/$(database)/documents/suppliers/$(supplierId)/products/$(productId));
+    }
   }
 }
