@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   SidebarProvider,
@@ -29,9 +29,50 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { LogOut, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { useUser, useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+
+  React.useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  const handleLogout = async () => {
+    if (auth) {
+      await signOut(auth);
+      router.push('/login');
+    }
+  };
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="flex min-h-screen">
+        <div className="w-64 border-r p-4 hidden md:block">
+          <div className="flex items-center gap-2 mb-8">
+            <Skeleton className="h-7 w-7" />
+            <Skeleton className="h-6 w-24" />
+          </div>
+          <div className="space-y-2">
+            {[...Array(9)].map((_, i) => (
+              <Skeleton key={i} className="h-8 w-full" />
+            ))}
+          </div>
+        </div>
+        <div className="flex-1 p-6">
+          <Skeleton className="h-8 w-1/3 mb-8" />
+          <Skeleton className="w-full h-[600px]" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <SidebarProvider>
@@ -65,26 +106,26 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="justify-start gap-2 w-full h-12 px-2">
                 <Avatar className="size-8">
-                  <AvatarImage src="https://picsum.photos/seed/user1/100/100" alt="Admin" />
-                  <AvatarFallback>A</AvatarFallback>
+                  <AvatarImage src={user.photoURL ?? 'https://picsum.photos/seed/user1/100/100'} alt={user.displayName ?? 'User'} />
+                  <AvatarFallback>{user.email?.[0].toUpperCase() ?? 'U'}</AvatarFallback>
                 </Avatar>
-                <div className="text-left">
-                  <p className="font-medium text-sm">Admin User</p>
-                  <p className="text-xs text-muted-foreground">admin@tradesync.com</p>
+                <div className="text-left truncate">
+                  <p className="font-medium text-sm truncate">{user.displayName ?? user.email}</p>
+                  <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                 </div>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56" align="end" forceMount>
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">Admin User</p>
+                  <p className="text-sm font-medium leading-none">{user.displayName ?? user.email}</p>
                   <p className="text-xs leading-none text-muted-foreground">
-                    admin@tradesync.com
+                    {user.email}
                   </p>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={handleLogout}>
                 <LogOut className="mr-2 h-4 w-4" />
                 <span>Log out</span>
               </DropdownMenuItem>
