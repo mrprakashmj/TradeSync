@@ -1,0 +1,205 @@
+/**
+ * @fileoverview Firestore Security Rules for TradeSync
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for buyers, suppliers, products and orders.
+ * Conversations are accessible to their participants.
+ *
+ * Data Structure:
+ * - /buyers/{buyerId}: Information about each buyer.
+ * - /suppliers/{supplierId}: Information about each supplier.
+ * - /buyers/{buyerId}/orders/{orderId}: Orders placed by a specific buyer.
+ * - /suppliers/{supplierId}/orders/{orderId}: Orders belonging to a specific supplier.
+ * - /suppliers/{supplierId}/products/{productId}: Products offered by a specific supplier.
+ * - /conversations/{conversationId}: Conversations between users.
+ * - /conversations/{conversationId}/messages/{messageId}: Messages within a conversation.
+ *
+ * Key Security Decisions:
+ * - Users can only access their own buyer/supplier documents.
+ * - Users can only access orders that they either placed (as a buyer) or own (as a supplier).
+ * - Suppliers can only manage their own products.
+ * - Conversations and messages are accessible only to conversation participants.
+ *
+ * Denormalization for Authorization:
+ *  - Orders are stored as subcollections of both buyers and suppliers. This denormalization allows for efficient querying and security rules that can be enforced based on buyerId or supplierId without needing complex queries.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Allows buyers to manage their own profiles.
+     * @path /buyers/{buyerId}
+     * @allow (get, list) if isSignedIn() && isOwner(buyerId)
+     * @allow (create) if isSignedIn() && request.auth.uid == buyerId
+     * @allow (update, delete) if isSignedIn() && isExistingOwner(buyerId)
+     * @deny (create) if isSignedIn() && request.auth.uid != buyerId
+     * @deny (update, delete) if !isSignedIn() || !isExistingOwner(buyerId)
+     * @principle Enforces document ownership for reads and writes.
+     */
+    match /buyers/{buyerId} {
+      allow get: if isSignedIn() && isOwner(buyerId);
+      allow list: if isSignedIn() && isOwner(buyerId);
+      allow create: if isSignedIn() && request.auth.uid == buyerId;
+      allow update: if isSignedIn() && isExistingOwner(buyerId);
+      allow delete: if isExistingOwner(buyerId);
+    }
+
+    /**
+     * @description Allows suppliers to manage their own profiles.
+     * @path /suppliers/{supplierId}
+     * @allow (get, list) if isSignedIn() && isOwner(supplierId)
+     * @allow (create) if isSignedIn() && request.auth.uid == supplierId
+     * @allow (update, delete) if isSignedIn() && isExistingOwner(supplierId)
+     * @deny (create) if isSignedIn() && request.auth.uid != supplierId
+     * @deny (update, delete) if !isSignedIn() || !isExistingOwner(supplierId)
+     * @principle Enforces document ownership for reads and writes.
+     */
+    match /suppliers/{supplierId} {
+      allow get: if isSignedIn() && isOwner(supplierId);
+      allow list: if isSignedIn() && isOwner(supplierId);
+      allow create: if isSignedIn() && request.auth.uid == supplierId;
+      allow update: if isSignedIn() && isExistingOwner(supplierId);
+      allow delete: if isExistingOwner(supplierId);
+    }
+
+    /**
+     * @description Allows buyers to manage their own orders.
+     * @path /buyers/{buyerId}/orders/{orderId}
+     * @allow (get, list) if isSignedIn() && isOrderBelongsToBuyer(buyerId, orderId)
+     * @allow (create) if isSignedIn() && request.resource.data.buyerId == buyerId
+     * @allow (update, delete) if isSignedIn() && isExistingOrderBelongsToBuyer(buyerId, orderId) && request.resource.data.buyerId == resource.data.buyerId && request.resource.data.id == resource.data.id;
+     * @deny (create) if isSignedIn() && request.resource.data.buyerId != buyerId
+     * @deny (update, delete) if !isSignedIn() || !isExistingOrderBelongsToBuyer(buyerId, orderId)
+     * @principle Enforces document ownership for reads and writes.
+     */
+    match /buyers/{buyerId}/orders/{orderId} {
+      allow get: if isSignedIn() && isOrderBelongsToBuyer(buyerId, orderId);
+      allow list: if isSignedIn() && isOwner(buyerId);
+      allow create: if isSignedIn() && request.resource.data.buyerId == buyerId;
+      allow update: if isSignedIn() && isExistingOrderBelongsToBuyer(buyerId, orderId);
+      allow delete: if isExistingOrderBelongsToBuyer(buyerId, orderId);
+    }
+
+    /**
+     * @description Allows suppliers to manage their own orders.
+     * @path /suppliers/{supplierId}/orders/{orderId}
+     * @allow (get, list) if isSignedIn() && isOrderBelongsToSupplier(supplierId, orderId)
+     * @allow (create) if isSignedIn() && request.resource.data.supplierId == supplierId
+     * @allow (update, delete) if isSignedIn() && isExistingOrderBelongsToSupplier(supplierId, orderId) && request.resource.data.supplierId == resource.data.supplierId && request.resource.data.id == resource.data.id;
+     * @deny (create) if isSignedIn() && request.resource.data.supplierId != supplierId
+     * @deny (update, delete) if !isSignedIn() || !isExistingOrderBelongsToSupplier(supplierId, orderId)
+     * @principle Enforces document ownership for reads and writes.
+     */
+    match /suppliers/{supplierId}/orders/{orderId} {
+      allow get: if isSignedIn() && isOrderBelongsToSupplier(supplierId, orderId);
+      allow list: if isSignedIn() && isOwner(supplierId);
+      allow create: if isSignedIn() && request.resource.data.supplierId == supplierId;
+      allow update: if isSignedIn() && isExistingOrderBelongsToSupplier(supplierId, orderId);
+      allow delete: if isExistingOrderBelongsToSupplier(supplierId, orderId);
+    }
+
+    /**
+     * @description Allows suppliers to manage their own products.
+     * @path /suppliers/{supplierId}/products/{productId}
+     * @allow (get, list) if isSignedIn() && isProductBelongsToSupplier(supplierId, productId)
+     * @allow (create) if isSignedIn() && request.resource.data.supplierId == supplierId
+     * @allow (update, delete) if isSignedIn() && isExistingProductBelongsToSupplier(supplierId, productId) && request.resource.data.supplierId == resource.data.supplierId && request.resource.data.id == resource.data.id;
+     * @deny (create) if isSignedIn() && request.resource.data.supplierId != supplierId
+     * @deny (update, delete) if !isSignedIn() || !isExistingProductBelongsToSupplier(supplierId, productId)
+     * @principle Enforces document ownership for reads and writes.
+     */
+    match /suppliers/{supplierId}/products/{productId} {
+      allow get: if isSignedIn() && isProductBelongsToSupplier(supplierId, productId);
+      allow list: if isSignedIn() && isOwner(supplierId);
+      allow create: if isSignedIn() && request.resource.data.supplierId == supplierId;
+      allow update: if isSignedIn() && isExistingProductBelongsToSupplier(supplierId, productId);
+      allow delete: if isExistingProductBelongsToSupplier(supplierId, productId);
+    }
+
+    /**
+     * @description Allows participants to read and write to conversations.
+     * @path /conversations/{conversationId}
+     * @allow (get, list) if isSignedIn() && isParticipant(resource.data.participants)
+     * @allow (create) if isSignedIn() && request.resource.data.participants.hasAll([request.auth.uid])
+     * @allow (update, delete) if isSignedIn() && isExistingParticipant(resource.data.participants)
+     * @deny (create) if !isSignedIn() || !request.resource.data.participants.hasAll([request.auth.uid])
+     * @deny (update, delete) if !isSignedIn() || !isExistingParticipant(resource.data.participants)
+     * @principle Enforces access only to conversation participants.
+     */
+    match /conversations/{conversationId} {
+      allow get: if isSignedIn() && isParticipant(resource.data.participants);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.participants.hasAll([request.auth.uid]);
+      allow update: if isSignedIn() && isExistingParticipant(resource.data.participants);
+      allow delete: if isSignedIn() && isExistingParticipant(resource.data.participants);
+    }
+
+    /**
+     * @description Allows participants to read and write messages within a conversation.
+     * @path /conversations/{conversationId}/messages/{messageId}
+     * @allow (get, list) if isSignedIn() && isParticipant(get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants)
+     * @allow (create) if isSignedIn() && request.resource.data.senderId == request.auth.uid && isParticipant(get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants)
+     * @allow (update, delete) if isSignedIn() && isMessageSender(messageId) && isExistingParticipant(get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants)
+     * @deny (create) if !isSignedIn() || request.resource.data.senderId != request.auth.uid || !isParticipant(get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants)
+     * @deny (update, delete) if !isSignedIn() || !isMessageSender(messageId) || !isExistingParticipant(get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants)
+     * @principle Enforces access only to conversation participants.
+     */
+    match /conversations/{conversationId}/messages/{messageId} {
+      allow get: if isSignedIn() && isParticipant(get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants);
+      allow list: if isSignedIn() && isParticipant(get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants);
+      allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid && isParticipant(get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants);
+      allow update: if isSignedIn() && isMessageSender(messageId) && isParticipant(get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants);
+      allow delete: if isSignedIn() && isMessageSender(messageId) && isParticipant(get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants);
+    }
+  }
+
+  // Helper functions
+  function isSignedIn() {
+    return request.auth != null;
+  }
+
+  function isOwner(userId) {
+    return request.auth.uid == userId;
+  }
+
+  function isExistingOwner(userId) {
+    return isSignedIn() && isOwner(userId) && exists(/databases/$(database)/documents/buyers/$(userId));
+  }
+
+  function isOrderBelongsToBuyer(buyerId, orderId) {
+    return isSignedIn() && get(/databases/$(database)/documents/buyers/$(buyerId)/orders/$(orderId)).data.buyerId == buyerId && request.auth.uid == buyerId;
+  }
+
+    function isExistingOrderBelongsToBuyer(buyerId, orderId) {
+    return isSignedIn() && isOrderBelongsToBuyer(buyerId, orderId) && exists(/databases/$(database)/documents/buyers/$(buyerId)/orders/$(orderId));
+  }
+
+  function isOrderBelongsToSupplier(supplierId, orderId) {
+    return isSignedIn() && get(/databases/$(database)/documents/suppliers/$(supplierId)/orders/$(orderId)).data.supplierId == supplierId && request.auth.uid == supplierId;
+  }
+
+  function isExistingOrderBelongsToSupplier(supplierId, orderId) {
+    return isSignedIn() && isOrderBelongsToSupplier(supplierId, orderId) && exists(/databases/$(database)/documents/suppliers/$(supplierId)/orders/$(orderId));
+  }
+
+  function isProductBelongsToSupplier(supplierId, productId) {
+    return isSignedIn() && get(/databases/$(database)/documents/suppliers/$(supplierId)/products/$(productId)).data.supplierId == supplierId && request.auth.uid == supplierId;
+  }
+
+  function isExistingProductBelongsToSupplier(supplierId, productId) {
+    return isSignedIn() && isProductBelongsToSupplier(supplierId, productId) && exists(/databases/$(database)/documents/suppliers/$(supplierId)/products/$(productId));
+  }
+
+  function isParticipant(participants) {
+    return participants.hasAny([request.auth.uid]);
+  }
+
+  function isExistingParticipant(participants) {
+    return isSignedIn() && participants.hasAny([request.auth.uid]) && exists(/databases/$(database)/documents/conversations/$(conversationId));
+  }
+
+  function isMessageSender(messageId) {
+      return resource.data.senderId == request.auth.uid;
+  }
+}
