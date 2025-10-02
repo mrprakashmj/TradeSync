@@ -6,7 +6,6 @@ import {
   Boxes,
   GitMerge,
   CreditCard,
-  MessageSquare,
   Settings,
 } from 'lucide-react';
 
@@ -52,11 +51,6 @@ export const navItems: NavItem[] = [
     title: 'Payments',
     href: '/payments',
     icon: CreditCard,
-  },
-  {
-    title: 'Messages',
-    href: '/messages',
-    icon: MessageSquare,
   },
   {
     title: 'Settings',
