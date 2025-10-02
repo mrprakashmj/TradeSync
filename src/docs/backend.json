@@ -50,8 +50,7 @@
         "id",
         "firstName",
         "lastName",
-        "email",
-        "companyId"
+        "email"
       ]
     },
     "Company": {
@@ -95,6 +94,64 @@
         "name",
         "industry"
       ]
+    },
+    "Order": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Order",
+      "type": "object",
+      "description": "Represents a purchase order on the TradeSync platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the order entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "The ID of the user who created the order."
+        },
+        "supplierId": {
+          "type": "string",
+          "description": "The ID of the supplier company."
+        },
+        "supplierName": {
+          "type": "string",
+          "description": "The name of the supplier company (denormalized)."
+        },
+        "orderDate": {
+          "type": "string",
+          "description": "The date the order was placed.",
+          "format": "date-time"
+        },
+        "amount": {
+          "type": "number",
+          "description": "The total amount of the order."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency of the order amount."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the order.",
+          "enum": [
+            "Pending",
+            "Processing",
+            "Shipped",
+            "Fulfilled",
+            "Cancelled"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "supplierId",
+        "supplierName",
+        "orderDate",
+        "amount",
+        "currency",
+        "status"
+      ]
     }
   },
   "auth": {
@@ -136,8 +193,24 @@
             }
           ]
         }
+      },
+      {
+        "path": "/orders/{orderId}",
+        "definition": {
+          "entityName": "Order",
+          "schema": {
+            "$ref": "#/backend/entities/Order"
+          },
+          "description": "Stores order information. Each order is associated with a user and a supplier.",
+          "params": [
+            {
+              "name": "orderId",
+              "description": "Unique identifier for the order."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "This Firestore structure prioritizes security, scalability, and debuggability, adhering to the core design principles. It focuses on Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), QAPs (Rules are not Filters), and Invariants.\n\n**Authorization Independence:**\nThe design avoids hierarchical authorization dependencies (`get()`) by storing roles and authorization context directly within the documents or in dedicated collections. Specifically, company membership for users is validated directly in the `/users/{userId}` document without needing to fetch the Company document.\n\n**Clarity of Intent:**\nThe structure clearly reflects the intent of the data. User data is stored under `/users/{userId}`, which makes it immediately clear who owns the data. Companies are stored under `/companies/{companyId}`.\n\n**DBAC (No Custom Claims):**\nThe system uses the database to manage roles. The existence of a document in `/users/{userId}` implies the user is authenticated.\n\n**QAPs (Rules are not Filters):**\nThe structure enables secure `list` operations. For example, listing all companies is possible without exposing sensitive data because each company document contains only its own relevant information.\n\n**Structural Segregation:** Data with different security requirements are stored in separate collections. Private user data is under `/users/{userId}`, while public company data is under `/companies/{companyId}`.\n\n**Access Modeling:**\n- Path-Based Ownership: `/users/{userId}` follows the standard pattern for private data.\n- Collaborative Data: Not directly applicable in this login system context, but would be used for shared resources if there were any (e.g., `/companies/{companyId}/projects/{projectId}` with a `members` map).\n- Global Roles: Could be introduced with collections like `/roles_admin/{uid}` or `/roles_company_manager/{uid}` if needed.\n\nThis structure provides a solid foundation for a secure and scalable TradeSync application focused on Tamil Nadu."
+    "reasoning": "This Firestore structure prioritizes security, scalability, and debuggability, adhering to the core design principles. It focuses on Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), QAPs (Rules are not Filters), and Invariants.\n\n**Authorization Independence:**\nThe design avoids hierarchical authorization dependencies (`get()`) by storing roles and authorization context directly within the documents or in dedicated collections. Specifically, company membership for users is validated directly in the `/users/{userId}` document without needing to fetch the Company document.\n\n**Clarity of Intent:**\nThe structure clearly reflects the intent of the data. User data is stored under `/users/{userId}`, which makes it immediately clear who owns the data. Companies are stored under `/companies/{companyId}`.\n\n**DBAC (No Custom Claims):**\nThe system uses the database to manage roles. The existence of a document in `/users/{userId}` implies the user is authenticated.\n\n**QAPs (Rules are not Filters):**\nThe structure enables secure `list` operations. For example, listing all companies is possible without exposing sensitive data because each company document contains only its own relevant information.\n\n**Structural Segregation:** Data with different security requirements are stored in separate collections. Private user data is under `/users/{userId}`, while public company data is under `/companies/{companyId}`.\n\n**Access Modeling:**\n- Path-Based Ownership: `/users/{userId}` follows the standard pattern for private data. Orders are owned by users (`/orders/{orderId}` contains a `userId`).\n- Collaborative Data: Not directly applicable in this login system context, but would be used for shared resources if there were any (e.g., `/companies/{companyId}/projects/{projectId}` with a `members` map).\n- Global Roles: Could be introduced with collections like `/roles_admin/{uid}` or `/roles_company_manager/{uid}` if needed.\n\nThis structure provides a solid foundation for a secure and scalable TradeSync application focused on Tamil Nadu."
   }
 }
