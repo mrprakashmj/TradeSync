@@ -118,10 +118,11 @@ export function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
         });
         onSuccess();
     } catch (error) {
-        console.error("Error creating order:", error);
+        // The `setDocumentNonBlocking` function emits the contextual error.
+        // We only need to handle the UI state here.
         toast({
             title: 'Error',
-            description: 'Failed to create order. Please try again.',
+            description: 'Failed to create order. Please check permissions.',
             variant: 'destructive',
         });
     } finally {
