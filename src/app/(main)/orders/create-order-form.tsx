@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -32,13 +33,14 @@ import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import {
   addDocumentNonBlocking,
+  setDocumentNonBlocking,
   useAuth,
   useCollection,
   useFirestore,
   useMemoFirebase,
   useUser,
 } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, doc } from 'firebase/firestore';
 import React from 'react';
 
 const formSchema = z.object({
@@ -90,36 +92,33 @@ export function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
     setIsLoading(true);
 
     const selectedSupplier = suppliersData.find(s => s.id === values.supplierId);
+    const orderId = doc(collection(firestore, 'id')).id;
 
-    const ordersCollection = collection(firestore, 'orders');
-    const newOrder = {
-      userId: user.uid,
+    const newOrderData = {
+      id: orderId,
+      buyerId: user.uid,
       supplierId: values.supplierId,
       supplierName: selectedSupplier?.name || 'Unknown Supplier',
       orderDate: values.orderDate.toISOString(),
-      amount: values.amount,
-      currency: 'INR',
+      totalAmount: values.amount,
       status: 'Pending',
+      items: [], // Assuming items are not added in this form
     };
 
-    addDocumentNonBlocking(ordersCollection, newOrder)
-      .then(() => {
-        toast({
-          title: 'Order Created',
-          description: 'Your new order has been successfully created.',
-        });
-        setIsLoading(false);
-        onSuccess();
-      })
-      .catch((error) => {
-        console.error('Failed to create order:', error);
-        toast({
-          title: 'Error',
-          description: 'Failed to create the order. Please try again.',
-          variant: 'destructive',
-        });
-        setIsLoading(false);
-      });
+    // Write to buyer's subcollection
+    const buyerOrderRef = doc(firestore, 'buyers', user.uid, 'orders', orderId);
+    setDocumentNonBlocking(buyerOrderRef, newOrderData, {merge: true});
+
+    // Write to supplier's subcollection
+    const supplierOrderRef = doc(firestore, 'suppliers', values.supplierId, 'orders', orderId);
+    setDocumentNonBlocking(supplierOrderRef, newOrderData, {merge: true});
+
+    toast({
+      title: 'Order Created',
+      description: 'Your new order has been successfully created.',
+    });
+    setIsLoading(false);
+    onSuccess();
   }
 
   return (
@@ -213,3 +212,5 @@ export function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
     </Form>
   );
 }
+
+    

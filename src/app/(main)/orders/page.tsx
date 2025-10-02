@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -41,7 +42,7 @@ import { CreateOrderForm } from './create-order-form';
 type Order = {
   supplierName: string;
   orderDate: string;
-  amount: number;
+  totalAmount: number;
   currency: string;
   status: 'Pending' | 'Processing' | 'Shipped' | 'Fulfilled' | 'Cancelled';
 };
@@ -68,7 +69,8 @@ export default function OrdersPage() {
 
   const ordersQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return query(collection(firestore, 'orders'), where('userId', '==', user.uid));
+    // Assuming the user is a buyer. In a real app, you'd have roles.
+    return collection(firestore, 'buyers', user.uid, 'orders');
   }, [firestore, user]);
 
   const { data: orders, isLoading } = useCollection<Order>(ordersQuery);
@@ -137,7 +139,7 @@ export default function OrdersPage() {
                         {new Intl.NumberFormat('en-IN', {
                           style: 'currency',
                           currency: 'INR',
-                        }).format(order.amount)}
+                        }).format(order.totalAmount)}
                       </TableCell>
                       <TableCell>
                         <Badge variant={getStatusVariant(order.status) as any}>
@@ -161,3 +163,5 @@ export default function OrdersPage() {
     </div>
   );
 }
+
+    

@@ -1,156 +1,209 @@
+
 {
   "entities": {
-    "User": {
+    "Order": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "User",
+      "title": "Order",
       "type": "object",
-      "description": "Represents a user on the TradeSync platform.",
+      "description": "Represents a purchase order within the TradeSync platform.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the user entity."
+          "description": "Unique identifier for the order."
         },
-        "firstName": {
+        "buyerId": {
           "type": "string",
-          "description": "First name of the user."
+          "description": "Reference to the Buyer. (Relationship: Buyer 1:N Order)"
         },
-        "lastName": {
+        "supplierId": {
           "type": "string",
-          "description": "Last name of the user."
+          "description": "Reference to the Supplier. (Relationship: Supplier 1:N Order)"
         },
-        "email": {
+        "orderDate": {
           "type": "string",
-          "description": "Email address of the user.",
-          "format": "email"
-        },
-        "companyName": {
-          "type": "string",
-          "description": "Name of the company the user belongs to."
-        },
-        "companyId": {
-          "type": "string",
-          "description": "Reference to Company. (Relationship: Company 1:N User)"
-        },
-        "phoneNumber": {
-          "type": "string",
-          "description": "Phone number of the user."
-        },
-        "profileImageUrl": {
-          "type": "string",
-          "description": "URL of the user's profile image.",
-          "format": "uri"
-        },
-        "registrationDate": {
-          "type": "string",
-          "description": "Date and time when the user registered.",
+          "description": "Date the order was placed.",
           "format": "date-time"
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Total amount of the order."
+        },
+        "status": {
+          "type": "string",
+          "description": "Current status of the order (e.g., 'Pending', 'Shipped', 'Delivered')."
+        },
+        "items": {
+          "type": "array",
+          "description": "List of order items",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
         "id",
-        "firstName",
-        "lastName",
-        "email"
+        "buyerId",
+        "supplierId",
+        "orderDate",
+        "totalAmount",
+        "status",
+        "items"
       ]
     },
-    "Company": {
+    "OrderItem": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Company",
+      "title": "OrderItem",
       "type": "object",
-      "description": "Represents a company registered on the TradeSync platform.",
+      "description": "Represents an item within a purchase order.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the company entity."
+          "description": "Unique identifier for the order item."
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Reference to the Order. (Relationship: Order 1:N OrderItem)"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product. (Relationship: Product 1:N OrderItem)"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Quantity of the item ordered."
+        },
+        "price": {
+          "type": "number",
+          "description": "Price of the item."
+        }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "productId",
+        "quantity",
+        "price"
+      ]
+    },
+    "Product": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Product",
+      "type": "object",
+      "description": "Represents a product available on the TradeSync platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the product."
+        },
+        "supplierId": {
+          "type": "string",
+          "description": "Reference to the Supplier. (Relationship: Supplier 1:N Product)"
         },
         "name": {
           "type": "string",
-          "description": "Name of the company."
-        },
-        "industry": {
-          "type": "string",
-          "description": "Industry the company operates in."
-        },
-        "location": {
-          "type": "string",
-          "description": "Physical location of the company in Tamil Nadu."
+          "description": "Name of the product."
         },
         "description": {
           "type": "string",
-          "description": "Description of the company."
+          "description": "Description of the product."
         },
-        "websiteUrl": {
+        "price": {
+          "type": "number",
+          "description": "Price of the product."
+        },
+        "moq": {
+          "type": "number",
+          "description": "Minimum Order Quantity."
+        }
+      },
+      "required": [
+        "id",
+        "supplierId",
+        "name",
+        "description",
+        "price",
+        "moq"
+      ]
+    },
+    "Supplier": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Supplier",
+      "type": "object",
+      "description": "Represents a supplier on the TradeSync platform.",
+      "properties": {
+        "id": {
           "type": "string",
-          "description": "URL of the company's website.",
-          "format": "uri"
+          "description": "Unique identifier for the supplier."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the supplier."
+        },
+        "address": {
+          "type": "string",
+          "description": "Address of the supplier."
+        },
+        "contactEmail": {
+          "type": "string",
+          "description": "Contact email address of the supplier.",
+          "format": "email"
         },
         "verificationStatus": {
           "type": "string",
-          "description": "Verification status of the company (e.g., pending, verified, rejected)."
+          "description": "Verification status of the supplier (e.g., 'Pending', 'Verified')."
+        },
+        "buyerIds": {
+          "type": "array",
+          "description": "References to Buyers. (Relationship: Buyer N:N Supplier)",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
         "id",
         "name",
-        "industry"
+        "address",
+        "contactEmail",
+        "verificationStatus"
       ]
     },
-    "Order": {
+    "Buyer": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Order",
+      "title": "Buyer",
       "type": "object",
-      "description": "Represents a purchase order on the TradeSync platform.",
+      "description": "Represents a buyer on the TradeSync platform.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the order entity."
+          "description": "Unique identifier for the buyer."
         },
-        "userId": {
+        "name": {
           "type": "string",
-          "description": "The ID of the user who created the order."
+          "description": "Name of the buyer."
         },
-        "supplierId": {
+        "address": {
           "type": "string",
-          "description": "The ID of the supplier company."
+          "description": "Address of the buyer."
         },
-        "supplierName": {
+        "contactEmail": {
           "type": "string",
-          "description": "The name of the supplier company (denormalized)."
+          "description": "Contact email address of the buyer.",
+          "format": "email"
         },
-        "orderDate": {
-          "type": "string",
-          "description": "The date the order was placed.",
-          "format": "date-time"
-        },
-        "amount": {
-          "type": "number",
-          "description": "The total amount of the order."
-        },
-        "currency": {
-          "type": "string",
-          "description": "The currency of the order amount."
-        },
-        "status": {
-          "type": "string",
-          "description": "The current status of the order.",
-          "enum": [
-            "Pending",
-            "Processing",
-            "Shipped",
-            "Fulfilled",
-            "Cancelled"
-          ]
+        "supplierIds": {
+          "type": "array",
+          "description": "References to Suppliers. (Relationship: Buyer N:N Supplier)",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
         "id",
-        "userId",
-        "supplierId",
-        "supplierName",
-        "orderDate",
-        "amount",
-        "currency",
-        "status"
+        "name",
+        "address",
+        "contactEmail"
       ]
     }
   },
@@ -163,54 +216,100 @@
   "firestore": {
     "structure": [
       {
-        "path": "/users/{userId}",
+        "path": "/buyers/{buyerId}",
         "definition": {
-          "entityName": "User",
+          "entityName": "Buyer",
           "schema": {
-            "$ref": "#/backend/entities/User"
+            "$ref": "#/backend/entities/Buyer"
           },
-          "description": "Stores user profile information. Each user document is uniquely identified by their user ID. Includes denormalized fields for authentication (e.g., email verification status if needed).",
+          "description": "Collection of buyers on the platform.",
           "params": [
             {
-              "name": "userId",
-              "description": "Unique identifier for the user."
+              "name": "buyerId",
+              "description": "Unique identifier for the buyer."
             }
           ]
         }
       },
       {
-        "path": "/companies/{companyId}",
+        "path": "/suppliers/{supplierId}",
         "definition": {
-          "entityName": "Company",
+          "entityName": "Supplier",
           "schema": {
-            "$ref": "#/backend/entities/Company"
+            "$ref": "#/backend/entities/Supplier"
           },
-          "description": "Stores company information for entities based in Tamil Nadu. Each company document is uniquely identified by its company ID.",
+          "description": "Collection of suppliers on the platform.",
           "params": [
             {
-              "name": "companyId",
-              "description": "Unique identifier for the company."
+              "name": "supplierId",
+              "description": "Unique identifier for the supplier."
             }
           ]
         }
       },
       {
-        "path": "/orders/{orderId}",
+        "path": "/buyers/{buyerId}/orders/{orderId}",
         "definition": {
           "entityName": "Order",
           "schema": {
             "$ref": "#/backend/entities/Order"
           },
-          "description": "Stores order information. Each order is associated with a user and a supplier.",
+          "description": "Subcollection of orders associated with a specific buyer. Includes denormalized 'buyerId' and 'supplierId' for authorization independence.",
           "params": [
+            {
+              "name": "buyerId",
+              "description": "Unique identifier for the buyer."
+            },
             {
               "name": "orderId",
               "description": "Unique identifier for the order."
             }
           ]
         }
+      },
+      {
+        "path": "/suppliers/{supplierId}/orders/{orderId}",
+        "definition": {
+          "entityName": "Order",
+          "schema": {
+            "$ref": "#/backend/entities/Order"
+          },
+          "description": "Subcollection of orders associated with a specific supplier. Includes denormalized 'buyerId' and 'supplierId' for authorization independence.",
+          "params": [
+            {
+              "name": "supplierId",
+              "description": "Unique identifier for the supplier."
+            },
+            {
+              "name": "orderId",
+              "description": "Unique identifier for the order."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/suppliers/{supplierId}/products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "Products owned by a supplier.",
+          "params": [
+            {
+              "name": "supplierId",
+              "description": "Unique identifier for the supplier."
+            },
+            {
+              "name": "productId",
+              "description": "Unique identifier for the product."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "This Firestore structure prioritizes security, scalability, and debuggability, adhering to the core design principles. It focuses on Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), QAPs (Rules are not Filters), and Invariants.\n\n**Authorization Independence:**\nThe design avoids hierarchical authorization dependencies (`get()`) by storing roles and authorization context directly within the documents or in dedicated collections. Specifically, company membership for users is validated directly in the `/users/{userId}` document without needing to fetch the Company document.\n\n**Clarity of Intent:**\nThe structure clearly reflects the intent of the data. User data is stored under `/users/{userId}`, which makes it immediately clear who owns the data. Companies are stored under `/companies/{companyId}`.\n\n**DBAC (No Custom Claims):**\nThe system uses the database to manage roles. The existence of a document in `/users/{userId}` implies the user is authenticated.\n\n**QAPs (Rules are not Filters):**\nThe structure enables secure `list` operations. For example, listing all companies is possible without exposing sensitive data because each company document contains only its own relevant information.\n\n**Structural Segregation:** Data with different security requirements are stored in separate collections. Private user data is under `/users/{userId}`, while public company data is under `/companies/{companyId}`.\n\n**Access Modeling:**\n- Path-Based Ownership: `/users/{userId}` follows the standard pattern for private data. Orders are owned by users (`/orders/{orderId}` contains a `userId`).\n- Collaborative Data: Not directly applicable in this login system context, but would be used for shared resources if there were any (e.g., `/companies/{companyId}/projects/{projectId}` with a `members` map).\n- Global Roles: Could be introduced with collections like `/roles_admin/{uid}` or `/roles_company_manager/{uid}` if needed.\n\nThis structure provides a solid foundation for a secure and scalable TradeSync application focused on Tamil Nadu."
+    "reasoning": "The error message indicates a 'Missing or insufficient permissions' error when trying to `list` documents in the `orders` collection. The current structure lacks proper access control for listing orders, and anyone with a valid `auth` token can `list` the data from the `orders` collection. To address this, the structure is modified to associate Orders with either the buyer or the supplier, which will ensure that only authorized users can access order information.\n\nHere's the refined data structure recommendation:\n\n1.  **Orders Subcollection:** Each `Buyer` and `Supplier` has a subcollection called `orders`. This allows for granular access control. Orders will be duplicated for both the `Buyer` and `Supplier` involved.\n2.  **Authorization Independence (Denormalization):** The `orders` document now includes both `buyerId` and `supplierId`, enabling security rules to validate if the user is either the buyer or the supplier associated with the order without needing `get()` calls.\n\nQAPs (Rules are not Filters) Support:\n\n*   The structural segregation of orders into buyer-specific and supplier-specific subcollections, combined with the `buyerId` and `supplierId` denormalization, supports secure `list` operations. Rules can now filter based on `request.auth.uid` being equal to either the `buyerId` or `supplierId` in the order document. This ensures that a user can only list orders associated with them."
   }
 }
+
+    
