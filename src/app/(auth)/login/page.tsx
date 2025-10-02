@@ -54,33 +54,34 @@ export default function LoginPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    try {
-      await initiateEmailSignIn(auth, values.email, values.password);
-      // onAuthStateChanged will handle the redirect
-    } catch (error) {
-        let description = 'An unexpected error occurred.';
-        if (error instanceof FirebaseError) {
-          switch (error.code) {
-            case 'auth/user-not-found':
-            case 'auth/wrong-password':
-            case 'auth/invalid-credential':
-              description = 'Invalid email or password.';
-              break;
-            case 'auth/invalid-email':
-                description = 'Please enter a valid email address.';
-                break;
-            default:
-              description = 'An error occurred during sign-in.';
-              break;
-          }
-        }
-      toast({
-        title: 'Login Failed',
-        description,
-        variant: 'destructive',
-      });
-      setIsLoading(false);
-    }
+    initiateEmailSignIn(auth, values.email, values.password)
+        .then(() => {
+            // onAuthStateChanged will handle the redirect
+        })
+        .catch((error) => {
+            let description = 'An unexpected error occurred.';
+            if (error instanceof FirebaseError) {
+              switch (error.code) {
+                case 'auth/user-not-found':
+                case 'auth/wrong-password':
+                case 'auth/invalid-credential':
+                  description = 'Invalid email or password.';
+                  break;
+                case 'auth/invalid-email':
+                    description = 'Please enter a valid email address.';
+                    break;
+                default:
+                  description = 'An error occurred during sign-in.';
+                  break;
+              }
+            }
+          toast({
+            title: 'Login Failed',
+            description,
+            variant: 'destructive',
+          });
+          setIsLoading(false);
+        });
   }
 
   if (isUserLoading || user) {

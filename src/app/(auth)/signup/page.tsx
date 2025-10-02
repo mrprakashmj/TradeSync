@@ -63,20 +63,22 @@ export default function SignUpPage() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     try {
-      // Non-blocking call to create user
-      initiateEmailSignUp(auth, values.email, values.password);
+      // This is a non-blocking call. We won't wait for it to complete.
+      const userCredentialPromise = initiateEmailSignUp(auth, values.email, values.password);
 
-      // We can't get the user immediately, so we'll listen for auth state changes
-      // and create the user document then. A more robust solution might involve
-      // a temporary state or a Firestore function trigger.
-      // For now, we'll show a success message and wait for the auth listener to redirect.
+      toast({
+        title: 'Account Creation in Progress',
+        description: "You'll be redirected shortly.",
+      });
 
-      // This is a simplified approach. In a production app, you might want to
-      // create the user document in a more reliable way, e.g., using a
-      // temporary listener for the specific user ID or using a server-side function.
-      const unsubscribe = auth.onAuthStateChanged(async (newUser) => {
-        if (newUser && newUser.email === values.email) {
-          unsubscribe(); // Stop listening
+      // Optimistically redirect. The onAuthStateChanged listener in the main layout
+      // will handle the user state and prevent access to protected routes if login fails.
+      router.push('/dashboard');
+      
+      // Handle the user creation in the background.
+      userCredentialPromise.then(userCredential => {
+        if (userCredential && userCredential.user) {
+          const newUser = userCredential.user;
           const userRef = doc(firestore, 'users', newUser.uid);
           const userData = {
             id: newUser.uid,
@@ -86,17 +88,30 @@ export default function SignUpPage() {
             companyName: values.companyName,
             registrationDate: new Date().toISOString(),
           };
-          // This is a non-blocking write
+          // This is a non-blocking write.
           setDocumentNonBlocking(userRef, userData, { merge: true });
         }
-      });
-      
-      toast({
-        title: 'Account Created',
-        description: "You're being redirected to the dashboard.",
+      }).catch(error => {
+        // This catch block will handle the error from initiateEmailSignUp
+        router.push('/signup'); // Redirect back to signup on failure
+        let description = 'An unexpected error occurred.';
+        if (error instanceof FirebaseError) {
+          if (error.code === 'auth/email-already-in-use') {
+            description = 'This email is already registered.';
+          } else {
+              description = 'An error occurred during sign-up.';
+          }
+        }
+        toast({
+          title: 'Sign-up Failed',
+          description,
+          variant: 'destructive',
+        });
+        setIsLoading(false);
       });
 
     } catch (error) {
+      // This catch is for any synchronous errors before the promise is handled.
       let description = 'An unexpected error occurred.';
       if (error instanceof FirebaseError) {
         if (error.code === 'auth/email-already-in-use') {
