@@ -5,12 +5,12 @@ import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 import { CardDescription } from '@/components/ui/card';
 
 const chartData = [
-  { month: 'January', spend: 1860 },
-  { month: 'February', spend: 3050 },
-  { month: 'March', spend: 2370 },
-  { month: 'April', spend: 730 },
-  { month: 'May', spend: 2090 },
-  { month: 'June', spend: 2140 },
+  { month: 'January', spend: 186000 },
+  { month: 'February', spend: 305000 },
+  { month: 'March', spend: 237000 },
+  { month: 'April', spend: 73000 },
+  { month: 'May', spend: 209000 },
+  { month: 'June', spend: 214000 },
 ];
 
 const chartConfig = {
@@ -44,7 +44,7 @@ export default function SpendChart() {
             tickFormatter={(value) => value.slice(0, 3)}
           />
           <YAxis
-            tickFormatter={(value) => `$${Number(value) / 1000}k`}
+            tickFormatter={(value) => `₹${Number(value) / 1000}k`}
           />
           <Tooltip
             cursor={false}

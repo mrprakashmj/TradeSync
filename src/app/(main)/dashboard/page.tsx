@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DollarSign, Users, ShoppingCart, ArrowUpRight } from 'lucide-react';
+import { IndianRupee, Users, ShoppingCart, ArrowUpRight } from 'lucide-react';
 import SpendChart from './spend-chart';
 import PerformanceChart from './performance-chart';
 import { PageHeader } from '@/components/page-header';
@@ -12,10 +12,10 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Spend</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <IndianRupee className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$45,231.89</div>
+            <div className="text-2xl font-bold">₹4,523,189</div>
             <p className="text-xs text-muted-foreground flex items-center">
               <ArrowUpRight className="h-4 w-4 text-emerald-500 mr-1" />
               +20.1% from last month
