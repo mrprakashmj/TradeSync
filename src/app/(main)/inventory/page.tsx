@@ -20,39 +20,39 @@ import { RefreshCw } from 'lucide-react';
 
 const inventory = [
   {
-    product: 'Industrial Grade Widget',
-    sku: 'IGW-001',
+    product: 'Textile Machinery Parts',
+    sku: 'TMP-001',
     stock: 1200,
     status: 'In Stock',
-    supplier: 'Global Tech Inc.',
+    supplier: 'Coimbatore Machinaries',
   },
   {
-    product: 'Ergonomic Office Chair',
-    sku: 'EOC-056',
+    product: 'Leather Office Bags',
+    sku: 'LOB-056',
     stock: 45,
     status: 'Low Stock',
-    supplier: 'Innovate Supplies',
+    supplier: 'Vellore Leather Goods',
   },
   {
-    product: 'Carbon Fiber Sheets',
-    sku: 'CFS-300',
+    product: 'Steel Rods (TMT)',
+    sku: 'SRT-300',
     stock: 0,
     status: 'Out of Stock',
-    supplier: 'Advanced Materials Co.',
+    supplier: 'Salem Steel Corp.',
   },
   {
-    product: 'Project Management Suite',
-    sku: 'PMS-2024',
+    product: 'Cloud ERP Software',
+    sku: 'CES-2024',
     stock: Infinity,
     status: 'In Stock',
-    supplier: 'Synergy Solutions',
+    supplier: 'Chennai SaaS Inc.',
   },
   {
-    product: 'Recycled Cardboard Boxes',
-    sku: 'RCB-SML',
+    product: 'Turmeric Powder (1kg)',
+    sku: 'TP-SML',
     stock: 550,
     status: 'In Stock',
-    supplier: 'Eco Packaging',
+    supplier: 'Erode Spice Traders',
   },
 ];
 
@@ -85,7 +85,7 @@ export default function InventoryPage() {
         <CardHeader>
           <CardTitle>Current Stock</CardTitle>
           <CardDescription>
-            An overview of product inventory across your suppliers.
+            An overview of product inventory across your Tamil Nadu suppliers.
           </CardDescription>
         </CardHeader>
         <CardContent>

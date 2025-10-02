@@ -21,35 +21,35 @@ import { PlusCircle } from 'lucide-react';
 const orders = [
   {
     id: 'ORD001',
-    supplier: 'Global Tech Inc.',
+    supplier: 'Kovai Electronics',
     date: '2023-10-26',
     amount: '₹250,000.00',
     status: 'Fulfilled',
   },
   {
     id: 'ORD002',
-    supplier: 'Innovate Supplies',
+    supplier: 'Vellore Leather Goods',
     date: '2023-10-25',
     amount: '₹150,075.00',
     status: 'Processing',
   },
   {
     id: 'ORD003',
-    supplier: 'Advanced Materials Co.',
+    supplier: 'Madurai Metals',
     date: '2023-10-24',
     amount: '₹35,000.00',
     status: 'Shipped',
   },
   {
     id: 'ORD004',
-    supplier: 'Synergy Solutions',
+    supplier: 'Chennai SaaS Inc.',
     date: '2023-10-23',
     amount: '₹750,000.00',
     status: 'Fulfilled',
   },
   {
     id: 'ORD005',
-    supplier: 'Eco Packaging',
+    supplier: 'Erode Foods',
     date: '2023-10-22',
     amount: '₹95,050.00',
     status: 'Pending',
@@ -86,7 +86,7 @@ export default function OrdersPage() {
       <Card>
         <CardHeader>
           <CardTitle>Recent Orders</CardTitle>
-          <CardDescription>A list of your recent bulk orders.</CardDescription>
+          <CardDescription>A list of your recent bulk orders from Tamil Nadu suppliers.</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>

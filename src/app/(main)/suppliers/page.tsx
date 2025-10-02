@@ -20,7 +20,7 @@ import { Badge } from '@/components/ui/badge';
 
 const suppliers = [
   {
-    name: 'Global Tech Inc.',
+    name: 'Kovai Electronics',
     logo: 'https://picsum.photos/seed/logo1/100/100',
     category: 'Electronics',
     rating: 4.8,
@@ -28,15 +28,15 @@ const suppliers = [
     verified: true,
   },
   {
-    name: 'Innovate Supplies',
+    name: 'Vellore Leather Goods',
     logo: 'https://picsum.photos/seed/logo2/100/100',
-    category: 'Office Supplies',
+    category: 'Leather',
     rating: 4.5,
     joined: '2022-03-20',
     verified: true,
   },
   {
-    name: 'Advanced Materials Co.',
+    name: 'Madurai Metals',
     logo: 'https://picsum.photos/seed/logo3/100/100',
     category: 'Industrial',
     rating: 4.9,
@@ -44,7 +44,7 @@ const suppliers = [
     verified: false,
   },
   {
-    name: 'Synergy Solutions',
+    name: 'Chennai SaaS Inc.',
     logo: 'https://picsum.photos/seed/logo4/100/100',
     category: 'Software',
     rating: 4.2,
@@ -52,9 +52,9 @@ const suppliers = [
     verified: true,
   },
   {
-    name: 'Eco Packaging',
+    name: 'Erode Foods',
     logo: 'https://picsum.photos/seed/logo5/100/100',
-    category: 'Packaging',
+    category: 'FMCG',
     rating: 4.7,
     joined: '2021-08-01',
     verified: false,
@@ -91,7 +91,7 @@ export default function SuppliersPage() {
         <CardHeader>
           <CardTitle>Supplier Network</CardTitle>
           <CardDescription>
-            A list of suppliers on the TradeSync platform.
+            A list of suppliers on the TradeSync platform from Tamil Nadu.
           </CardDescription>
         </CardHeader>
         <CardContent>

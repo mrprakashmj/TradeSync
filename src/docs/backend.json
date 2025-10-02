@@ -1,0 +1,143 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user on the TradeSync platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user entity."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "First name of the user."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Last name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Name of the company the user belongs to."
+        },
+        "companyId": {
+          "type": "string",
+          "description": "Reference to Company. (Relationship: Company 1:N User)"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Phone number of the user."
+        },
+        "profileImageUrl": {
+          "type": "string",
+          "description": "URL of the user's profile image.",
+          "format": "uri"
+        },
+        "registrationDate": {
+          "type": "string",
+          "description": "Date and time when the user registered.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email",
+        "companyId"
+      ]
+    },
+    "Company": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Company",
+      "type": "object",
+      "description": "Represents a company registered on the TradeSync platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the company entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the company."
+        },
+        "industry": {
+          "type": "string",
+          "description": "Industry the company operates in."
+        },
+        "location": {
+          "type": "string",
+          "description": "Physical location of the company in Tamil Nadu."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the company."
+        },
+        "websiteUrl": {
+          "type": "string",
+          "description": "URL of the company's website.",
+          "format": "uri"
+        },
+        "verificationStatus": {
+          "type": "string",
+          "description": "Verification status of the company (e.g., pending, verified, rejected)."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "industry"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information. Each user document is uniquely identified by their user ID. Includes denormalized fields for authentication (e.g., email verification status if needed).",
+          "params": [
+            {
+              "name": "userId",
+              "description": "Unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/companies/{companyId}",
+        "definition": {
+          "entityName": "Company",
+          "schema": {
+            "$ref": "#/backend/entities/Company"
+          },
+          "description": "Stores company information for entities based in Tamil Nadu. Each company document is uniquely identified by its company ID.",
+          "params": [
+            {
+              "name": "companyId",
+              "description": "Unique identifier for the company."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore structure prioritizes security, scalability, and debuggability, adhering to the core design principles. It focuses on Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), QAPs (Rules are not Filters), and Invariants.\n\n**Authorization Independence:**\nThe design avoids hierarchical authorization dependencies (`get()`) by storing roles and authorization context directly within the documents or in dedicated collections. Specifically, company membership for users is validated directly in the `/users/{userId}` document without needing to fetch the Company document.\n\n**Clarity of Intent:**\nThe structure clearly reflects the intent of the data. User data is stored under `/users/{userId}`, which makes it immediately clear who owns the data. Companies are stored under `/companies/{companyId}`.\n\n**DBAC (No Custom Claims):**\nThe system uses the database to manage roles. The existence of a document in `/users/{userId}` implies the user is authenticated.\n\n**QAPs (Rules are not Filters):**\nThe structure enables secure `list` operations. For example, listing all companies is possible without exposing sensitive data because each company document contains only its own relevant information.\n\n**Structural Segregation:** Data with different security requirements are stored in separate collections. Private user data is under `/users/{userId}`, while public company data is under `/companies/{companyId}`.\n\n**Access Modeling:**\n- Path-Based Ownership: `/users/{userId}` follows the standard pattern for private data.\n- Collaborative Data: Not directly applicable in this login system context, but would be used for shared resources if there were any (e.g., `/companies/{companyId}/projects/{projectId}` with a `members` map).\n- Global Roles: Could be introduced with collections like `/roles_admin/{uid}` or `/roles_company_manager/{uid}` if needed.\n\nThis structure provides a solid foundation for a secure and scalable TradeSync application focused on Tamil Nadu."
+  }
+}
