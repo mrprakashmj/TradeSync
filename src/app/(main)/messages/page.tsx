@@ -9,6 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { Loader2, Paperclip, Send } from 'lucide-react';
 import {
   addDocumentNonBlocking,
+  setDocumentNonBlocking,
   useCollection,
   useFirestore,
   useMemoFirebase,
@@ -23,6 +24,7 @@ import {
   Timestamp,
   serverTimestamp,
   doc,
+  updateDoc,
 } from 'firebase/firestore';
 
 type Conversation = {
@@ -119,23 +121,23 @@ function ChatView({
   const handleSendMessage = () => {
     if (!newMessage.trim() || !conversation) return;
 
-    const messageRef = collection(
+    const messageColRef = collection(
       firestore,
       'conversations',
       conversation.id,
       'messages'
     );
-    addDocumentNonBlocking(messageRef, {
+    addDocumentNonBlocking(messageColRef, {
       senderId: currentUserId,
       text: newMessage,
       createdAt: serverTimestamp(),
     });
 
     const convoRef = doc(firestore, 'conversations', conversation.id);
-    addDocumentNonBlocking(collection(firestore, 'conversations'), {
+    setDocumentNonBlocking(convoRef, {
         lastMessage: newMessage,
         lastMessageAt: serverTimestamp(),
-    });
+    }, { merge: true });
 
 
     setNewMessage('');
